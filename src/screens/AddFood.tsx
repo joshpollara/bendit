@@ -48,6 +48,7 @@ interface QuickAddInput {
   protein: number | null;
   carbs: number | null;
   fat: number | null;
+  fiber: number | null;
 }
 
 function defaultMeal(): Meal {
@@ -192,6 +193,7 @@ function QuickAddForm({
     protein: macroGrams(macros.protein),
     carbs: macroGrams(macros.carbs),
     fat: macroGrams(macros.fat),
+    fiber: macroGrams(macros.fiber),
   };
 
   return (
@@ -207,6 +209,7 @@ function QuickAddForm({
           protein: macroGrams(macros.protein),
           carbs: macroGrams(macros.carbs),
           fat: macroGrams(macros.fat),
+          fiber: macroGrams(macros.fiber),
         });
       }}
     >
@@ -250,6 +253,7 @@ function QuickAddForm({
                     proteinCached: r.protein,
                     carbsCached: r.carbs,
                     fatCached: r.fat,
+                    fiberCached: r.fiber,
                   }),
                 );
               }}
@@ -515,6 +519,7 @@ export default function AddFood({ profile }: { profile: Profile }) {
       proteinCached: entry.protein,
       carbsCached: entry.carbs,
       fatCached: entry.fat,
+      fiberCached: entry.fiber,
     });
     bump();
     setDate(date);

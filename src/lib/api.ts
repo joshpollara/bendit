@@ -52,6 +52,7 @@ export interface QuickAddSuggestion {
   protein?: number | null;
   carbs?: number | null;
   fat?: number | null;
+  fiber?: number | null;
 }
 
 export interface BrowsedFood extends Food {
@@ -609,6 +610,7 @@ export interface MealTemplateItem {
   proteinCached?: number | null;
   carbsCached?: number | null;
   fatCached?: number | null;
+  fiberCached?: number | null;
   food?: Food;
 }
 
@@ -1139,6 +1141,7 @@ export const api = {
         | 'proteinCached'
         | 'carbsCached'
         | 'fatCached'
+        | 'fiberCached'
       >
     >,
   ) => post(`/api/food-log/${id}`, changes, 'PATCH'),

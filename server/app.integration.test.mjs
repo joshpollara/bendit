@@ -438,6 +438,52 @@ describe('macros typed onto a quick add', () => {
   });
 });
 
+// Fiber is tracked like the other macros: typed onto a quick add, or worked
+// out per serving from a food's per-100 g figure.
+describe('fiber', () => {
+  const DAY = '2026-04-03';
+  const day = async (date) => (await get(`/api/day?date=${date}&yesterday=${date}`)).body;
+
+  it('is kept on a quick add, and can be edited', async () => {
+    await post('/api/food-log', {
+      id: 'qa-lentils',
+      date: DAY,
+      meal: 'lunch',
+      label: 'Lentil soup',
+      servings: 1,
+      caloriesCached: 250,
+      fiberCached: 8,
+    });
+    expect((await day(DAY)).entries.find((e) => e.id === 'qa-lentils').fiberCached).toBe(8);
+    await patch('/api/food-log/qa-lentils', { fiberCached: 9.5 });
+    expect((await day(DAY)).entries.find((e) => e.id === 'qa-lentils').fiberCached).toBe(9.5);
+  });
+
+  it("comes per serving from the food's per-100 g figure", async () => {
+    await post('/api/foods', {
+      id: 'custom-rye-bread',
+      name: 'Rye bread',
+      servingLabel: '1 slice (40g)',
+      servingGrams: 40,
+      caloriesPerServing: 90,
+      fiber100: 6,
+      kcal100: 225,
+      source: 'custom',
+    });
+    await post('/api/food-log', {
+      id: 'rye-1',
+      date: DAY,
+      meal: 'breakfast',
+      foodId: 'custom-rye-bread',
+      servings: 2,
+      caloriesCached: 180,
+    });
+    const entry = (await day(DAY)).entries.find((e) => e.id === 'rye-1');
+    expect(entry.food.fiber).toBe(2.4);
+    expect(entry.fiberCached).toBeNull();
+  });
+});
+
 describe('macro targets on the profile', () => {
   const profile = {
     sex: 'male',
@@ -463,6 +509,11 @@ describe('macro targets on the profile', () => {
     expect(body.proteinTargetG).toBe(130);
     expect(body.carbsTargetG).toBe(200);
     expect(body.fatTargetG).toBe(55);
+  });
+
+  it('keeps a fiber target too', async () => {
+    await put('/api/profile', { ...profile, fiberTargetG: 30 });
+    expect((await get('/api/profile')).body.fiberTargetG).toBe(30);
   });
 
   it('leaves a target that was never set unknown, not zero', async () => {

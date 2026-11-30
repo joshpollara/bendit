@@ -3,7 +3,7 @@ import type { Food, FoodLogEntry, Profile } from '../types';
 // Macro arithmetic over a day: what each entry brings, where the day stands
 // against its targets, and what one more entry would do to that. No I/O.
 
-export const MACROS = ['protein', 'carbs', 'fat'] as const;
+export const MACROS = ['protein', 'carbs', 'fat', 'fiber'] as const;
 export type Macro = (typeof MACROS)[number];
 export type MacroGrams = Record<Macro, number>;
 
@@ -11,10 +11,11 @@ export const MACRO_LABELS: Record<Macro, string> = {
   protein: 'Protein',
   carbs: 'Carbs',
   fat: 'Fat',
+  fiber: 'Fiber',
 };
 
 /**
- * Protein is a floor: eat at least this much, and reaching it is the point.
+ * Protein and fiber are floors: eat at least this much, and reaching it is the point.
  * Carbohydrate and fat are ceilings, like the calorie budget they were carved
  * from: going past one is what the bar turns red for.
  */
@@ -22,12 +23,33 @@ export const MACRO_SENSE: Record<Macro, 'floor' | 'ceiling'> = {
   protein: 'floor',
   carbs: 'ceiling',
   fat: 'ceiling',
+  fiber: 'floor',
 };
 
 /** What an entry has to know to say what it contributed. */
-export type MacroEntry = Pick<FoodLogEntry, 'servings' | 'proteinCached' | 'carbsCached' | 'fatCached'> & {
-  food?: Pick<Food, 'protein' | 'carbs' | 'fat'> | null;
+export type MacroEntry = Pick<
+  FoodLogEntry,
+  'servings' | 'proteinCached' | 'carbsCached' | 'fatCached' | 'fiberCached'
+> & {
+  food?: Pick<Food, 'protein' | 'carbs' | 'fat' | 'fiber' | 'fiber100' | 'servingGrams'> | null;
 };
+
+/**
+ * Grams of one macro in a single serving of a food, or null if unknown. Fiber
+ * is stored per 100 g, so it's scaled to the serving when the serving's weight
+ * is known.
+ */
+export function foodMacro(
+  food: Pick<Food, 'protein' | 'carbs' | 'fat' | 'fiber' | 'fiber100' | 'servingGrams'>,
+  macro: Macro,
+): number | null {
+  if (macro !== 'fiber') return food[macro] ?? null;
+  if (food.fiber != null) return food.fiber;
+  if (food.fiber100 != null && food.servingGrams) {
+    return Math.round(((food.fiber100 * food.servingGrams) / 100) * 10) / 10;
+  }
+  return null;
+}
 
 /**
  * Grams of one macro in an entry. Grams typed onto the entry win over the
@@ -39,7 +61,7 @@ export function entryMacro(entry: MacroEntry, macro: Macro): number {
   const cached = entry[`${macro}Cached`];
   if (cached != null) return cached;
   if (!entry.food) return 0;
-  return (entry.food[macro] ?? 0) * entry.servings;
+  return (foodMacro(entry.food, macro) ?? 0) * entry.servings;
 }
 
 export function entryMacros(entry: MacroEntry): MacroGrams {
@@ -47,12 +69,13 @@ export function entryMacros(entry: MacroEntry): MacroGrams {
     protein: entryMacro(entry, 'protein'),
     carbs: entryMacro(entry, 'carbs'),
     fat: entryMacro(entry, 'fat'),
+    fiber: entryMacro(entry, 'fiber'),
   };
 }
 
 /** Grams of each macro across some entries, unrounded. */
 export function sumMacros(entries: MacroEntry[]): MacroGrams {
-  const total: MacroGrams = { protein: 0, carbs: 0, fat: 0 };
+  const total: MacroGrams = { protein: 0, carbs: 0, fat: 0, fiber: 0 };
   for (const entry of entries) {
     for (const macro of MACROS) total[macro] += entryMacro(entry, macro);
   }
@@ -63,13 +86,14 @@ export type MacroTargetSet = Record<Macro, number | null>;
 
 /** The targets a profile carries; null where that macro isn't being tracked. */
 export function macroTargets(
-  profile: Pick<Profile, 'proteinTargetG' | 'carbsTargetG' | 'fatTargetG'>,
+  profile: Pick<Profile, 'proteinTargetG' | 'carbsTargetG' | 'fatTargetG' | 'fiberTargetG'>,
 ): MacroTargetSet {
   const target = (g: number | null | undefined) => (g != null && g > 0 ? g : null);
   return {
     protein: target(profile.proteinTargetG),
     carbs: target(profile.carbsTargetG),
     fat: target(profile.fatTargetG),
+    fiber: target(profile.fiberTargetG),
   };
 }
 
@@ -127,6 +151,7 @@ export function standingWithout(
         protein: day.macros.eaten.protein - was.protein,
         carbs: day.macros.eaten.carbs - was.carbs,
         fat: day.macros.eaten.fat - was.fat,
+        fiber: day.macros.eaten.fiber - was.fiber,
       },
       targets: day.macros.targets,
     },
@@ -139,6 +164,7 @@ export interface Addition {
   protein: number | null;
   carbs: number | null;
   fat: number | null;
+  fiber: number | null;
 }
 
 export interface ImpactRow {
