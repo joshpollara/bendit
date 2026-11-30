@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api, type JoinedEntry } from '../lib/api';
 import { formatCalories } from '../lib/units';
 import { MEALS, MEAL_LABELS, type Meal } from '../types';
-import type { Addition, DayStanding } from '../lib/macros';
+import { foodMacro, type Addition, type DayStanding } from '../lib/macros';
 import DayImpact from './DayImpact';
 import Sheet from './Sheet';
 import MacroInputs, { macroFields, macroGrams } from './MacroFields';
@@ -32,6 +32,8 @@ export default function EntrySheet({
         carbsCached:
           entry.carbsCached ?? ((food.carbs ?? 0) * entry.servings || null),
         fatCached: entry.fatCached ?? ((food.fat ?? 0) * entry.servings || null),
+        fiberCached:
+          entry.fiberCached ?? ((foodMacro(food, 'fiber') ?? 0) * entry.servings || null),
       }
     : entry;
 
@@ -52,6 +54,7 @@ export default function EntrySheet({
     protein: macroGrams(macros.protein),
     carbs: macroGrams(macros.carbs),
     fat: macroGrams(macros.fat),
+    fiber: macroGrams(macros.fiber),
   };
 
   async function save() {
@@ -63,6 +66,7 @@ export default function EntrySheet({
       proteinCached: macroGrams(macros.protein),
       carbsCached: macroGrams(macros.carbs),
       fatCached: macroGrams(macros.fat),
+      fiberCached: macroGrams(macros.fiber),
     });
     onChanged();
   }

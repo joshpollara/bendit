@@ -36,6 +36,7 @@ import {
 } from "../types";
 import EntrySheet from "../components/EntrySheet";
 import ExerciseSheet from "../components/ExerciseSheet";
+import CopyMealSheet, { copyEntries } from "../components/CopyMealSheet";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -56,7 +57,14 @@ function mealMacros(entries: JoinedEntry[]) {
     protein: Math.round(total.protein),
     carbs: Math.round(total.carbs),
     fat: Math.round(total.fat),
+    fiber: Math.round(total.fiber),
   };
+}
+
+/** "P 20 g · C 30 g · F 10 g", with fiber on the end once there is some. */
+function macroLine(m: { protein: number; carbs: number; fat: number; fiber: number }) {
+  const line = `P ${m.protein} g · C ${m.carbs} g · F ${m.fat} g`;
+  return m.fiber > 0 ? `${line} · Fiber ${m.fiber} g` : line;
 }
 
 function DateNav() {
@@ -243,7 +251,7 @@ function WeekLine({
 function MacroBreakdown({ day }: { day: DayStanding }) {
   const { eaten, targets } = day.macros;
   const tracked = tracksAnyMacro(targets);
-  if (!tracked && eaten.protein + eaten.carbs + eaten.fat === 0) return null;
+  if (!tracked && eaten.protein + eaten.carbs + eaten.fat + eaten.fiber === 0) return null;
 
   return (
     <section className="mx-4 mt-3 rounded-2xl border border-line bg-card p-4 shadow-sm lg:mx-0 lg:mt-0">
@@ -323,6 +331,7 @@ function MealSection({
 }) {
   const [open, setOpen] = useState(true);
   const [editing, setEditing] = useState<JoinedEntry | null>(null);
+  const [copying, setCopying] = useState(false);
   const bump = useUI((s) => s.bump);
   const subtotal = entries.reduce((sum, e) => sum + e.caloriesCached, 0);
   const macros = mealMacros(entries);
@@ -337,23 +346,10 @@ function MealSection({
   async function copyYesterday() {
     const yesterday = shiftDay(date, -1);
     const prev = await api.getDay(yesterday, yesterday);
-    await Promise.all(
-      prev.entries
-        .filter((e) => e.meal === meal)
-        .map((e) =>
-          api.addLogEntry({
-            date,
-            meal: e.meal,
-            foodId: e.foodId,
-            servings: e.servings,
-            caloriesCached: e.caloriesCached,
-            label: e.label,
-            proteinCached: e.proteinCached,
-            carbsCached: e.carbsCached,
-            fatCached: e.fatCached,
-            estimated: e.estimated,
-          }),
-        ),
+    await copyEntries(
+      prev.entries.filter((e) => e.meal === meal),
+      date,
+      meal,
     );
     bump();
   }
@@ -402,7 +398,7 @@ function MealSection({
         <div className="border-t border-line">
           {entries.length > 0 && (
             <div className="border-b border-line px-4 py-2 text-xs text-ink-muted">
-              P {macros.protein} g · C {macros.carbs} g · F {macros.fat} g
+              {macroLine(macros)}
             </div>
           )}
           {planned.length > 0 && (
@@ -478,10 +474,11 @@ function MealSection({
                       const protein = Math.round(entryMacro(e, "protein"));
                       const carbs = Math.round(entryMacro(e, "carbs"));
                       const fat = Math.round(entryMacro(e, "fat"));
-                      if (protein + carbs + fat === 0) return null;
+                      const fiber = Math.round(entryMacro(e, "fiber"));
+                      if (protein + carbs + fat + fiber === 0) return null;
                       return (
                         <p className="truncate text-xs text-ink-muted">
-                          P {protein} g · C {carbs} g · F {fat} g
+                          {macroLine({ protein, carbs, fat, fiber })}
                         </p>
                       );
                     })()}
@@ -501,16 +498,37 @@ function MealSection({
               ))}
             </ul>
           )}
-          {entries.length > 0 && (
+          <div className="flex border-t border-line">
             <button
               type="button"
-              onClick={saveAsMeal}
-              className="w-full border-t border-line py-2 text-xs font-medium text-accent hover:bg-surface"
+              onClick={() => setCopying(true)}
+              className="flex-1 py-2 text-xs font-medium text-accent hover:bg-surface"
             >
-              Save as a meal
+              Copy from another day
             </button>
-          )}
+            {entries.length > 0 && (
+              <button
+                type="button"
+                onClick={saveAsMeal}
+                className="flex-1 border-l border-line py-2 text-xs font-medium text-accent hover:bg-surface"
+              >
+                Save as a meal
+              </button>
+            )}
+          </div>
         </div>
+      )}
+
+      {copying && (
+        <CopyMealSheet
+          date={date}
+          meal={meal}
+          onClose={() => setCopying(false)}
+          onCopied={() => {
+            setCopying(false);
+            bump();
+          }}
+        />
       )}
 
       {editing && (

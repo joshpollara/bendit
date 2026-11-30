@@ -358,7 +358,7 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_food_log_meal_run ON food_log(mealPhotoR
 // Macros for entries with no food behind them: grams for the whole entry, not
 // per serving. Null means unknown, which is not the same as zero — a quick add
 // left blank must not count as 0 g of protein against the day's total.
-const ENTRY_MACROS = { proteinCached: 'REAL', carbsCached: 'REAL', fatCached: 'REAL' };
+const ENTRY_MACROS = { proteinCached: 'REAL', carbsCached: 'REAL', fatCached: 'REAL', fiberCached: 'REAL' };
 ensureColumns('food_log', ENTRY_MACROS);
 // The planned meal an entry was logged from, so the plan knows it was eaten.
 ensureColumns('food_log', { planItemId: 'TEXT' });
@@ -438,6 +438,7 @@ ensureColumns('profile', {
   // Daily carbohydrate and fat targets in grams; null means not tracked.
   carbsTargetG: 'REAL',
   fatTargetG: 'REAL',
+  fiberTargetG: 'REAL',
   // 'formula' (Mifflin-St Jeor) or 'measured' (from logged intake vs weight trend)
   budgetSource: "TEXT NOT NULL DEFAULT 'formula'",
   measuredTdee: 'REAL',
@@ -775,8 +776,16 @@ function rowFood(row) {
     protein: row.f_protein ?? undefined,
     carbs: row.f_carbs ?? undefined,
     fat: row.f_fat ?? undefined,
+    fiber: fiberPerServing(row.f_fiber100, row.f_servingGrams),
+    fiber100: row.f_fiber100 ?? undefined,
     source: row.f_source,
   };
+}
+
+/** Fiber in one serving, from the per-100 figure; undefined when either is missing. */
+function fiberPerServing(fiber100, servingGrams) {
+  if (fiber100 == null || !servingGrams) return undefined;
+  return Math.round(((fiber100 * servingGrams) / 100) * 10) / 10;
 }
 
 /**
@@ -914,6 +923,7 @@ app.put('/api/profile', (req, res) => {
     proteinTargetG: null,
     carbsTargetG: null,
     fatTargetG: null,
+    fiberTargetG: null,
     budgetSource: 'formula',
     measuredTdee: null,
     reminderHour: null,
@@ -925,9 +935,9 @@ app.put('/api/profile', (req, res) => {
   };
   db.prepare(`INSERT OR REPLACE INTO profile
     (id, sex, birthDate, heightCm, startWeightKg, goalWeightKg, activityLevel, weeklyRateKg, units, createdAt,
-     proteinTargetG, carbsTargetG, fatTargetG, budgetSource, measuredTdee, reminderHour, timezone, fastGoalHours, userId)
+     proteinTargetG, carbsTargetG, fatTargetG, fiberTargetG, budgetSource, measuredTdee, reminderHour, timezone, fastGoalHours, userId)
     VALUES (@id, @sex, @birthDate, @heightCm, @startWeightKg, @goalWeightKg, @activityLevel, @weeklyRateKg, @units, @createdAt,
-     @proteinTargetG, @carbsTargetG, @fatTargetG, @budgetSource, @measuredTdee, @reminderHour, @timezone, @fastGoalHours, @userId)`).run(p);
+     @proteinTargetG, @carbsTargetG, @fatTargetG, @fiberTargetG, @budgetSource, @measuredTdee, @reminderHour, @timezone, @fastGoalHours, @userId)`).run(p);
   res.json(p);
 });
 
@@ -948,6 +958,7 @@ app.get('/api/day', (req, res) => {
       proteinCached: row.proteinCached,
       carbsCached: row.carbsCached,
       fatCached: row.fatCached,
+      fiberCached: row.fiberCached,
     estimated: row.estimated === 1,
     food: rowFood(row),
   }));
@@ -1327,7 +1338,8 @@ app.delete('/api/foods/:id', (req, res) => {
         `UPDATE food_log SET label = COALESCE(label, @label), foodId = NULL,
            proteinCached = COALESCE(proteinCached, @protein * servings),
            carbsCached = COALESCE(carbsCached, @carbs * servings),
-           fatCached = COALESCE(fatCached, @fat * servings)
+           fatCached = COALESCE(fatCached, @fat * servings),
+           fiberCached = COALESCE(fiberCached, @fiber * servings)
          WHERE foodId = @foodId AND userId = @userId`,
       )
       .run({
@@ -1335,6 +1347,7 @@ app.delete('/api/foods/:id', (req, res) => {
         protein: food.protein,
         carbs: food.carbs,
         fat: food.fat,
+        fiber: fiberPerServing(food.fiber100, food.servingGrams) ?? null,
         foodId: food.id,
         userId: req.userId,
       });
@@ -1360,18 +1373,19 @@ app.get('/api/recent-quick-adds', (req, res) => {
   res.json(
     db
       .prepare(`SELECT label, caloriesCached AS calories,
-                       proteinCached, carbsCached, fatCached, MAX(rowid) AS r
+                       proteinCached, carbsCached, fatCached, fiberCached, MAX(rowid) AS r
                 FROM food_log
                 WHERE foodId IS NULL AND label IS NOT NULL AND label != '' AND userId = ?
                 GROUP BY label COLLATE NOCASE
                 ORDER BY r DESC LIMIT 10`)
       .all(req.userId)
-      .map(({ label, calories, proteinCached, carbsCached, fatCached }) => ({
+      .map(({ label, calories, proteinCached, carbsCached, fatCached, fiberCached }) => ({
         label,
         calories: Math.round(calories),
         protein: proteinCached,
         carbs: carbsCached,
         fat: fatCached,
+        fiber: fiberCached,
       })),
   );
 });
@@ -1386,6 +1400,7 @@ app.post('/api/food-log', (req, res) => {
     proteinCached: null,
     carbsCached: null,
     fatCached: null,
+    fiberCached: null,
     ...req.body,
   };
   e.estimated = e.estimated ? 1 : 0;
@@ -1411,9 +1426,9 @@ app.post('/api/food-log', (req, res) => {
   // repeat is the same row and lands as a no-op rather than a duplicate meal.
   db.prepare(`INSERT OR IGNORE INTO food_log
       (id, date, meal, foodId, servings, caloriesCached, label, estimated,
-       proteinCached, carbsCached, fatCached, mealPhotoRunId, mealPhotoItemId, userId)
+       proteinCached, carbsCached, fatCached, fiberCached, mealPhotoRunId, mealPhotoItemId, userId)
     VALUES (@id, @date, @meal, @foodId, @servings, @caloriesCached, @label, @estimated,
-       @proteinCached, @carbsCached, @fatCached, @mealPhotoRunId, @mealPhotoItemId, @userId)`).run(e);
+       @proteinCached, @carbsCached, @fatCached, @fiberCached, @mealPhotoRunId, @mealPhotoItemId, @userId)`).run(e);
   res.json(e);
 });
 
@@ -1438,6 +1453,7 @@ app.patch('/api/food-log/:id', (req, res) => {
       'proteinCached',
       'carbsCached',
       'fatCached',
+      'fiberCached',
     ]),
     id: existing.id,
   };
@@ -1447,7 +1463,7 @@ app.patch('/api/food-log/:id', (req, res) => {
   }
   db.prepare(`UPDATE food_log SET meal = @meal, servings = @servings,
     caloriesCached = @caloriesCached, label = @label, proteinCached = @proteinCached,
-    carbsCached = @carbsCached, fatCached = @fatCached
+    carbsCached = @carbsCached, fatCached = @fatCached, fiberCached = @fiberCached
     WHERE id = @id AND userId = @userId`).run(e);
   res.json(e);
 });
@@ -1471,6 +1487,7 @@ function templateWithItems(row) {
       proteinCached: i.proteinCached,
       carbsCached: i.carbsCached,
       fatCached: i.fatCached,
+      fiberCached: i.fiberCached,
       food: rowFood(i),
     })),
   };
@@ -1488,9 +1505,9 @@ const insertTemplate = db.prepare(
 );
 const insertTemplateItem = db.prepare(
   `INSERT INTO meal_template_items (id, templateId, foodId, servings, caloriesCached, label,
-     proteinCached, carbsCached, fatCached, position)
+     proteinCached, carbsCached, fatCached, fiberCached, position)
    VALUES (@id, @templateId, @foodId, @servings, @caloriesCached, @label,
-     @proteinCached, @carbsCached, @fatCached, @position)`,
+     @proteinCached, @carbsCached, @fatCached, @fiberCached, @position)`,
 );
 
 function createTemplate(name, items, userId) {
@@ -1508,6 +1525,7 @@ function createTemplate(name, items, userId) {
         proteinCached: item.proteinCached ?? null,
         carbsCached: item.carbsCached ?? null,
         fatCached: item.fatCached ?? null,
+        fiberCached: item.fiberCached ?? null,
         position,
       }),
     );
@@ -1548,9 +1566,9 @@ app.post('/api/meal-templates/:id/log', (req, res) => {
   if (items.length === 0) return res.status(404).json({ error: 'not found' });
   const insert = db.prepare(`INSERT INTO food_log
       (id, date, meal, foodId, servings, caloriesCached, label,
-       proteinCached, carbsCached, fatCached, userId)
+       proteinCached, carbsCached, fatCached, fiberCached, userId)
     VALUES (@id, @date, @meal, @foodId, @servings, @caloriesCached, @label,
-       @proteinCached, @carbsCached, @fatCached, @userId)`);
+       @proteinCached, @carbsCached, @fatCached, @fiberCached, @userId)`);
   db.transaction(() => {
     for (const item of items) {
       insert.run({
@@ -1564,6 +1582,7 @@ app.post('/api/meal-templates/:id/log', (req, res) => {
         proteinCached: item.proteinCached,
         carbsCached: item.carbsCached,
         fatCached: item.fatCached,
+        fiberCached: item.fiberCached,
         userId: req.userId,
       });
     }
@@ -2886,13 +2905,14 @@ app.get('/api/export/food-log.csv', (req, res) => {
                      l.servings, f.servingLabel, l.caloriesCached,
                      COALESCE(l.proteinCached, f.protein * l.servings) AS protein,
                      COALESCE(l.carbsCached, f.carbs * l.servings) AS carbs,
-                     COALESCE(l.fatCached, f.fat * l.servings) AS fat
+                     COALESCE(l.fatCached, f.fat * l.servings) AS fat,
+                     COALESCE(l.fiberCached, f.fiber100 * f.servingGrams / 100 * l.servings) AS fiber
               FROM food_log l LEFT JOIN foods f ON f.id = l.foodId
               WHERE l.userId = ?
               ORDER BY l.date, l.meal, l.rowid`)
     .all(req.userId);
   sendCsv(res, 'bendit-food-log.csv', [
-    ['date', 'meal', 'item', 'brand', 'servings', 'serving', 'calories', 'protein_g', 'carbs_g', 'fat_g'],
+    ['date', 'meal', 'item', 'brand', 'servings', 'serving', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g'],
     ...rows.map((r) => [
       r.date,
       r.meal,
@@ -2904,6 +2924,7 @@ app.get('/api/export/food-log.csv', (req, res) => {
       r.protein == null ? '' : +r.protein.toFixed(1),
       r.carbs == null ? '' : +r.carbs.toFixed(1),
       r.fat == null ? '' : +r.fat.toFixed(1),
+      r.fiber == null ? '' : +r.fiber.toFixed(1),
     ]),
   ]);
 });

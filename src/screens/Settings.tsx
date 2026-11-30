@@ -50,6 +50,7 @@ export default function Settings({ profile }: { profile: Profile }) {
   const [proteinTarget, setProteinTarget] = useState(targetText(profile.proteinTargetG));
   const [carbsTarget, setCarbsTarget] = useState(targetText(profile.carbsTargetG));
   const [fatTarget, setFatTarget] = useState(targetText(profile.fatTargetG));
+  const [fiberTarget, setFiberTarget] = useState(targetText(profile.fiberTargetG));
   const [saved, setSaved] = useState(false);
 
   const { ft, inch } = cmToFtIn(heightCm);
@@ -106,6 +107,7 @@ export default function Settings({ profile }: { profile: Profile }) {
       proteinTargetG: targetGrams(proteinTarget),
       carbsTargetG: targetGrams(carbsTarget),
       fatTargetG: targetGrams(fatTarget),
+      fiberTargetG: targetGrams(fiberTarget),
     });
     bump();
     setSaved(true);
@@ -230,12 +232,13 @@ export default function Settings({ profile }: { profile: Profile }) {
                 Suggest P {suggested.protein} · C {suggested.carbs} · F {suggested.fat}
               </button>
             </span>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-4 gap-2">
               {(
                 [
                   ['Protein', proteinTarget, setProteinTarget],
                   ['Carbs', carbsTarget, setCarbsTarget],
                   ['Fat', fatTarget, setFatTarget],
+                  ['Fiber', fiberTarget, setFiberTarget],
                 ] as const
               ).map(([name, value, set]) => (
                 <label key={name} className={label}>

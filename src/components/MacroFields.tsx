@@ -1,4 +1,4 @@
-// Three gram fields for an entry with no food behind it — a quick add, or a
+// Four gram fields for an entry with no food behind it — a quick add, or a
 // photographed item that matched nothing. Blank stays blank: an unfilled field
 // is unknown, and the day's totals count it as unknown rather than as zero.
 
@@ -7,7 +7,7 @@ import { MACROS, type Macro } from '../lib/macros';
 export { MACROS, type Macro };
 export type MacroFields = Record<Macro, string>;
 
-export const EMPTY_MACROS: MacroFields = { protein: '', carbs: '', fat: '' };
+export const EMPTY_MACROS: MacroFields = { protein: '', carbs: '', fat: '', fiber: '' };
 
 /** What was typed, in grams — or null for blank and anything unusable. */
 export function macroGrams(value: string): number | null {
@@ -21,12 +21,14 @@ export function macroFields(entry: {
   proteinCached?: number | null;
   carbsCached?: number | null;
   fatCached?: number | null;
+  fiberCached?: number | null;
 }): MacroFields {
   const text = (g: number | null | undefined) => (g == null ? '' : String(g));
   return {
     protein: text(entry.proteinCached),
     carbs: text(entry.carbsCached),
     fat: text(entry.fatCached),
+    fiber: text(entry.fiberCached),
   };
 }
 
@@ -38,7 +40,7 @@ export default function MacroInputs({
   onChange: (values: MacroFields) => void;
 }) {
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-4 gap-2">
       {MACROS.map((macro) => (
         <label key={macro} className="flex flex-col items-center gap-1">
           <input

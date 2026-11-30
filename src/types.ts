@@ -19,6 +19,8 @@ export interface Profile {
   /** Daily carbohydrate and fat goals in grams; unset means not tracked. */
   carbsTargetG?: number | null;
   fatTargetG?: number | null;
+  /** Daily fiber goal in grams, a floor like protein; unset means not tracked. */
+  fiberTargetG?: number | null;
   /** 'formula' = Mifflin-St Jeor; 'measured' = expenditure from your own data. */
   budgetSource?: 'formula' | 'measured';
   measuredTdee?: number | null;
@@ -50,6 +52,8 @@ export interface Food {
   protein?: number;
   carbs?: number;
   fat?: number; // grams, optional
+  /** Fiber per serving, where the server could work it out from fiber100. */
+  fiber?: number;
   source: 'seed' | 'openfoodfacts' | 'usda' | 'custom' | 'picnic';
   /** Where the row came from in its source database, so a number can be traced. */
   sourceId?: string | null;
@@ -89,6 +93,7 @@ export interface FoodLogEntry {
   proteinCached?: number | null;
   carbsCached?: number | null;
   fatCached?: number | null;
+  fiberCached?: number | null;
   /**
    * True when the amount was estimated from a photograph rather than measured
    * or scanned. Shown in the day's list, because a guess presented like a

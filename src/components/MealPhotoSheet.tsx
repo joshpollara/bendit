@@ -507,6 +507,7 @@ export default function MealPhotoSheet({
               protein: total.protein,
               carbs: total.carbs,
               fat: total.fat,
+              fiber: null,
             }}
           />
         </div>

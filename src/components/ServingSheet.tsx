@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MEAL_LABELS, MEALS, type Food, type Meal } from '../types';
 import { formatCalories } from '../lib/units';
-import type { Addition, DayStanding } from '../lib/macros';
+import { foodMacro, type Addition, type DayStanding } from '../lib/macros';
 import DayImpact from './DayImpact';
 import NumberInput from './NumberInput';
 import Sheet from './Sheet';
@@ -32,14 +32,16 @@ export default function ServingSheet({
   const calories = Math.round(food.caloriesPerServing * servings);
   const grams = gramsPerServing ? Math.round(servings * gramsPerServing) : undefined;
   // A food that doesn't record a macro adds an unknown to the day, not a zero.
+  const fiber = foodMacro(food, 'fiber');
   const adding: Addition = {
     calories,
     protein: food.protein == null ? null : food.protein * servings,
     carbs: food.carbs == null ? null : food.carbs * servings,
     fat: food.fat == null ? null : food.fat * servings,
+    fiber: fiber == null ? null : fiber * servings,
   };
 
-  const macro = (label: string, grams?: number) =>
+  const macro = (label: string, grams?: number | null) =>
     grams == null ? null : (
       <span>
         {label} {(grams * servings).toFixed(1).replace(/\.0$/, '')}g
@@ -132,6 +134,7 @@ export default function ServingSheet({
           {macro('P', food.protein)}
           {macro('C', food.carbs)}
           {macro('F', food.fat)}
+          {macro('Fiber', fiber)}
         </p>
       </div>
 
