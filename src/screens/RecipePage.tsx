@@ -18,6 +18,7 @@ import { amount, scaledLine, tipText, withTip } from '../lib/recipeLines';
 export { amount, scaledLine };
 import Sheet from '../components/Sheet';
 import { AddSheet } from './Plan';
+import { PICNIC_ENABLED } from '../lib/features';
 
 // A recipe to read and cook from: its photo, ingredients for any number of
 // servings, and the method — and from here, shop for it, plan it or log it.
@@ -260,7 +261,7 @@ export default function RecipePage() {
         )}
       </div>
 
-      <div className="mx-4 mt-3 grid grid-cols-3 gap-2">
+      <div className={`mx-4 mt-3 grid gap-2 ${PICNIC_ENABLED ? 'grid-cols-3' : 'grid-cols-1'}`}>
         {picnic?.connected && (
           <button
             type="button"
@@ -270,13 +271,15 @@ export default function RecipePage() {
             Shop
           </button>
         )}
-        <button
-          type="button"
-          onClick={() => setSheet('day')}
-          className="rounded-xl border border-accent py-2.5 text-sm font-semibold text-accent"
-        >
-          Plan
-        </button>
+        {PICNIC_ENABLED && (
+          <button
+            type="button"
+            onClick={() => setSheet('day')}
+            className="rounded-xl border border-accent py-2.5 text-sm font-semibold text-accent"
+          >
+            Plan
+          </button>
+        )}
         <button
           type="button"
           disabled={!recipe.food}
