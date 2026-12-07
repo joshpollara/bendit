@@ -2557,6 +2557,7 @@ const assistant = createAssistant({
   model: createChatModel(),
   dailyLimit: Number(process.env.ASSISTANT_DAILY_LIMIT ?? 300),
   finder: createRecipeFinder({ db, sites: recipeSites, saveFood }),
+  planning: PICNIC_ENABLED,
 });
 
 const ASSISTANT_STATUS = { unconfigured: 503, quota_exceeded: 429, rate_limited: 429, timeout: 504 };
