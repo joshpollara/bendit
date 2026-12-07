@@ -34,7 +34,7 @@ const ALL_ITEMS = [
   {
     to: "/assistant",
     label: "Assistant",
-    hint: "Ask about meals, plans and groceries",
+    hint: PICNIC_ENABLED ? "Ask about meals, plans and groceries" : "Ask about meals and food",
     icon: ChatIcon,
   },
   {
