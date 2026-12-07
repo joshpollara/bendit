@@ -24,8 +24,11 @@ const euros = (cents) => `€${(cents / 100).toFixed(2)}`;
 
 export class ToolError extends Error {}
 
+/** The tools that touch the meal plan or Picnic, left out when `planning` is off. */
+const PLANNING_TOOLS = ['get_plan', 'plan_meal', 'remove_planned_meal', 'get_shopping_list', 'add_shopping_list_to_cart'];
+
 /** The tools for one person's conversation. */
-export function createAssistantTools({ db, picnic, userId, finder = null }) {
+export function createAssistantTools({ db, picnic, userId, finder = null, planning = true }) {
   const needFinder = () => {
     if (!finder) throw new ToolError('Recipe search is not available.');
     return finder;
@@ -444,6 +447,21 @@ export function createAssistantTools({ db, picnic, userId, finder = null }) {
       },
     },
   };
+
+  if (!planning) {
+    for (const name of Object.keys(tools)) {
+      if (PLANNING_TOOLS.includes(name) || name.startsWith('picnic_')) delete tools[name];
+    }
+    const day = tools.get_day;
+    tools.get_day = {
+      ...day,
+      description: "The current user's food log for a day, with totals.",
+      run: (args) => {
+        const { plannedNotLogged, ...rest } = day.run(args);
+        return rest;
+      },
+    };
+  }
 
   return {
     tools,

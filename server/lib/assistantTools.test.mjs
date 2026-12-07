@@ -40,3 +40,19 @@ describe('food_score', () => {
     expect(() => tools.food_score.run({ foodId: 'nope' })).toThrow(/search_foods/);
   });
 });
+
+describe('with planning off', () => {
+  it('leaves out the meal plan and Picnic tools', () => {
+    const db = new Database(':memory:');
+    const off = createAssistantTools({ db, picnic: { status: () => ({ connected: false }) }, userId: 'u1', planning: false });
+    const names = off.declarations.map((d) => d.name);
+    expect(names).not.toContain('plan_meal');
+    expect(names).not.toContain('get_plan');
+    expect(names).not.toContain('get_shopping_list');
+    expect(names).not.toContain('add_shopping_list_to_cart');
+    expect(names.some((n) => n.startsWith('picnic_'))).toBe(false);
+    expect(names).toContain('log_food');
+    expect(names).toContain('get_day');
+    expect(off.tools.get_day.description).not.toMatch(/planned/);
+  });
+});
