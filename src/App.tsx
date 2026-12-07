@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { api, UNAUTHORIZED_EVENT } from './lib/api';
 import { useData } from './lib/useData';
+import { PICNIC_ENABLED } from './lib/features';
 import type { Profile } from './types';
 import { STRINGS } from './lib/strings';
 import TabBar from './components/TabBar';
@@ -56,12 +57,16 @@ function Shell({ profile }: { profile: Profile }) {
             <Route path="/recipes" element={<Recipes />} />
             <Route path="/recipes/:id" element={<RecipePage />} />
             <Route path="/nutri-score" element={<NutriScore />} />
-            <Route path="/picnic" element={<Picnic />} />
-            <Route path="/picnic/checkout" element={<PicnicCheckout />} />
-            <Route path="/picnic/new" element={<PicnicNewOrder />} />
-            <Route path="/prices" element={<Prices />} />
-            <Route path="/prices/:id" element={<ProductPriceScreen />} />
-            <Route path="/plan" element={<Plan profile={profile} />} />
+            {PICNIC_ENABLED && (
+              <>
+                <Route path="/picnic" element={<Picnic />} />
+                <Route path="/picnic/checkout" element={<PicnicCheckout />} />
+                <Route path="/picnic/new" element={<PicnicNewOrder />} />
+                <Route path="/prices" element={<Prices />} />
+                <Route path="/prices/:id" element={<ProductPriceScreen />} />
+                <Route path="/plan" element={<Plan profile={profile} />} />
+              </>
+            )}
             <Route path="/assistant" element={<Assistant profile={profile} />} />
             <Route path="/more" element={<Menu />} />
             <Route path="/settings" element={<Settings profile={profile} />} />

@@ -7,6 +7,7 @@ import NumberInput from '../components/NumberInput';
 import PasswordChange from '../components/PasswordChange';
 import ReminderSetting from '../components/ReminderSetting';
 import PicnicSetting from '../components/PicnicSetting';
+import { PICNIC_ENABLED } from '../lib/features';
 import { computeBudget, suggestedMacros } from '../lib/budget';
 import { todayStr } from '../lib/dates';
 import { cmToFtIn, ftInToCm, formatCalories, kgToLb, lbToKg } from '../lib/units';
@@ -299,9 +300,11 @@ export default function Settings({ profile }: { profile: Profile }) {
         <ReminderSetting profile={profile} />
       </section>
 
-      <section className={card}>
-        <PicnicSetting />
-      </section>
+      {PICNIC_ENABLED && (
+        <section className={card}>
+          <PicnicSetting />
+        </section>
+      )}
 
       <section className={card}>
         <h2 className="mb-2 font-semibold">Appearance</h2>

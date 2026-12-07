@@ -59,6 +59,7 @@ import { createAssistant, createAssistantTables } from './lib/assistant.mjs';
 import { createChatModel } from './lib/geminiChat.mjs';
 import { ToolError } from './lib/assistantTools.mjs';
 import { createPicnic, PicnicError } from './lib/picnic.mjs';
+import { PICNIC_ENABLED } from './lib/features.mjs';
 import { picnicFood } from './lib/picnicNutrition.mjs';
 import {
   cartAdditions,
@@ -2028,7 +2029,8 @@ app.put(
 // Groceries from Picnic, on the one account this installation is configured
 // with. See lib/picnic.mjs for how the session is kept.
 
-const picnic = createPicnic({ db });
+// Off, it has no account to sign in with, so it reports itself not connected.
+const picnic = createPicnic({ db, env: PICNIC_ENABLED ? process.env : {} });
 createPicnicShoppingTables(db);
 createCheckoutTables(db);
 createHistoryTables(db);

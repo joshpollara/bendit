@@ -1,4 +1,5 @@
-import { NavLink } from 'react-router-dom';
+import { PICNIC_ENABLED } from "../lib/features";
+import { NavLink } from "react-router-dom";
 import {
   BasketIcon,
   BookIcon,
@@ -16,7 +17,7 @@ import {
   SearchIcon,
   TagIcon,
   TrendIcon,
-} from './Icons';
+} from "./Icons";
 
 // Desktop navigation. Replaces the bottom tab bar from `md` up, where a
 // thumb-reach bar pinned to the bottom of a large window reads as a phone
@@ -28,44 +29,101 @@ import {
 
 const GROUPS = [
   {
-    label: 'Your day',
+    label: "Your day",
     links: [
-      { to: '/', label: 'Today', icon: <GaugeIcon className="h-5 w-5" /> },
-      { to: '/fasting', label: 'Fasting', icon: <ClockIcon className="h-5 w-5" /> },
-      { to: '/weight', label: 'Progress', icon: <ScaleIcon className="h-5 w-5" /> },
-      { to: '/reports', label: 'Reports', icon: <TrendIcon className="h-5 w-5" /> },
+      { to: "/", label: "Today", icon: <GaugeIcon className="h-5 w-5" /> },
+      {
+        to: "/fasting",
+        label: "Fasting",
+        icon: <ClockIcon className="h-5 w-5" />,
+      },
+      {
+        to: "/weight",
+        label: "Progress",
+        icon: <ScaleIcon className="h-5 w-5" />,
+      },
+      {
+        to: "/reports",
+        label: "Reports",
+        icon: <TrendIcon className="h-5 w-5" />,
+      },
     ],
   },
   {
-    label: 'Food',
+    label: "Food",
     links: [
-      { to: '/foods', label: 'Foods', icon: <ListIcon className="h-5 w-5" /> },
-      { to: '/recipes', label: 'Recipes', icon: <BookIcon className="h-5 w-5" /> },
-      { to: '/assistant', label: 'Assistant', icon: <ChatIcon className="h-5 w-5" /> },
-      { to: '/plan', label: 'Plan', icon: <CalendarIcon className="h-5 w-5" /> },
-      { to: '/picnic', label: 'Picnic', icon: <BasketIcon className="h-5 w-5" /> },
-      { to: '/prices', label: 'Prices', icon: <TagIcon className="h-5 w-5" /> },
-      { to: '/nutri-score', label: 'Nutri-Score', icon: <GradeIcon className="h-5 w-5" /> },
+      { to: "/foods", label: "Foods", icon: <ListIcon className="h-5 w-5" /> },
+      {
+        to: "/recipes",
+        label: "Recipes",
+        icon: <BookIcon className="h-5 w-5" />,
+      },
+      {
+        to: "/assistant",
+        label: "Assistant",
+        icon: <ChatIcon className="h-5 w-5" />,
+      },
+      {
+        to: "/plan",
+        label: "Plan",
+        icon: <CalendarIcon className="h-5 w-5" />,
+      },
+      {
+        to: "/picnic",
+        label: "Picnic",
+        icon: <BasketIcon className="h-5 w-5" />,
+      },
+      { to: "/prices", label: "Prices", icon: <TagIcon className="h-5 w-5" /> },
+      {
+        to: "/nutri-score",
+        label: "Nutri-Score",
+        icon: <GradeIcon className="h-5 w-5" />,
+      },
     ],
   },
   {
     label: null,
     links: [
-      { to: '/settings', label: 'Settings', icon: <PersonIcon className="h-5 w-5" /> },
-      { to: '/ai-usage', label: 'AI usage', icon: <ChipIcon className="h-5 w-5" /> },
+      {
+        to: "/settings",
+        label: "Settings",
+        icon: <PersonIcon className="h-5 w-5" />,
+      },
+      {
+        to: "/ai-usage",
+        label: "AI usage",
+        icon: <ChipIcon className="h-5 w-5" />,
+      },
     ],
   },
 ];
 
 // Things you do, rather than places you go.
 const ACTIONS = [
-  { to: '/add-food', label: 'Log food', icon: <SearchIcon className="h-5 w-5" /> },
-  { to: '/add-food?tab=quick', label: 'Quick add calories', icon: <PlusIcon className="h-5 w-5" /> },
-  { to: '/add-exercise', label: 'Log exercise', icon: <FlameIcon className="h-5 w-5" /> },
-  { to: '/weight?log=1', label: 'Log weight', icon: <ScaleIcon className="h-5 w-5" /> },
+  {
+    to: "/add-food",
+    label: "Log food",
+    icon: <SearchIcon className="h-5 w-5" />,
+  },
+  {
+    to: "/add-food?tab=quick",
+    label: "Quick add calories",
+    icon: <PlusIcon className="h-5 w-5" />,
+  },
+  {
+    to: "/add-exercise",
+    label: "Log exercise",
+    icon: <FlameIcon className="h-5 w-5" />,
+  },
+  {
+    to: "/weight?log=1",
+    label: "Log weight",
+    icon: <ScaleIcon className="h-5 w-5" />,
+  },
 ];
 
-const heading = 'px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted';
+const heading =
+  "px-3 pb-1 text-[11px] font-semibold uppercase tracking-wide text-ink-muted";
 
 export default function SideNav() {
   return (
@@ -76,24 +134,35 @@ export default function SideNav() {
         </h1>
 
         {GROUPS.map((group, index) => (
-          <div key={group.label ?? 'settings'} className={index === 0 ? '' : 'mt-5'}>
+          <div
+            key={group.label ?? "settings"}
+            className={index === 0 ? "" : "mt-5"}
+          >
             {group.label && <p className={heading}>{group.label}</p>}
             <nav className="flex flex-col gap-1">
-              {group.links.map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  end={link.to === '/'}
-                  className={({ isActive }) =>
-                    `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${
-                      isActive ? 'bg-accent-soft text-accent-deep' : 'text-ink-secondary hover:bg-card'
-                    }`
-                  }
-                >
-                  {link.icon}
-                  {link.label}
-                </NavLink>
-              ))}
+              {group.links
+                .filter(
+                  (link) =>
+                    PICNIC_ENABLED ||
+                    !["/plan", "/picnic", "/prices"].includes(link.to),
+                )
+                .map((link) => (
+                  <NavLink
+                    key={link.to}
+                    to={link.to}
+                    end={link.to === "/"}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium ${
+                        isActive
+                          ? "bg-accent-soft text-accent-deep"
+                          : "text-ink-secondary hover:bg-card"
+                      }`
+                    }
+                  >
+                    {link.icon}
+                    {link.label}
+                  </NavLink>
+                ))}
             </nav>
           </div>
         ))}

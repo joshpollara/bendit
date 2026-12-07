@@ -1,3 +1,4 @@
+import { PICNIC_ENABLED } from '../lib/features';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api, type AssistantEntry, type AssistantState } from '../lib/api';
@@ -33,12 +34,14 @@ export function MessageText({ text }: { text: string }) {
   return <>{parts}</>;
 }
 
-const STARTERS = [
-  'Plan dinners for next week within my calories',
-  'What could I eat for the rest of today?',
-  "Add this week's shopping list to the Picnic cart",
-  "Is anything planned today that I haven't logged?",
-];
+const STARTERS = PICNIC_ENABLED
+  ? [
+      'Plan dinners for next week within my calories',
+      'What could I eat for the rest of today?',
+      "Add this week's shopping list to the Picnic cart",
+      "Is anything planned today that I haven't logged?",
+    ]
+  : ['What could I eat for the rest of today?'];
 
 const STATUS_TEXT: Record<string, string> = { done: 'Done', skipped: 'Skipped', failed: 'Failed' };
 
